@@ -1,38 +1,37 @@
 # Der Bürgermeister von Alt-Kramm
 
-Ein Aufbauspiel fürs Handy: Du bist Bürgermeister einer mittelalterlichen Stadt mit Fantasy-Elementen und entscheidest, ob aus dem Kaff ein Venedig des Nordens, eine rauchende Industriestadt oder ein Hort der Gelehrsamkeit wird. Humor nach dem Vorbild von Terry Pratchett und Douglas Adams.
+**M2 · Hafenrat**
+
+87 Einwohner, 250 Gold und ein Marktbrunnen mit Meinung. Als Bürgermeister entscheidest du, wer in Alt-Kramm zu Wort kommt. Die Möwen haben bereits einen Antrag gestellt.
+
+Ein rundenbasiertes Aufbauspiel fürs Handy mit mittelalterlicher Fantasy und trockenem Humor nach dem Vorbild von Terry Pratchett und Douglas Adams. Eine Runde dauert eine Spielwoche. Frau Knaus rechnet erst weiter, wenn du auf **Woche beenden** tippst.
 
 ## Spielen
 
-Das Spiel läuft als einzelne HTML-Datei (index.html), komplett offline im Browser, ohne Server und ohne Datensammeln. Der Spielstand wird automatisch im Browser gespeichert (localStorage).
+Lade [index.html](index.html) herunter und öffne die gespeicherte Datei im Browser. Das ganze Spiel steckt in dieser einen Datei und läuft offline, ohne Anmeldung oder Datensammlung.
 
-**Option A: GitHub Pages (empfohlen, fürs Handy)**
+[GitHub Pages](https://sffcy2wm5j-jpg.github.io/Alt-Kramm/) ist die vorgesehene Adresse fürs Handy. Ob dort bereits **M2 · Hafenrat** veröffentlicht ist, ist noch offen.
 
-1. Repo öffnen -> Settings -> Pages
-2. Source: "Deploy from a branch", Branch: "main", Ordner: "/ (root)" -> Save
-3. Nach ca. einer Minute ist das Spiel erreichbar unter:
-   https://sffcy2wm5j-jpg.github.io/Alt-Kramm/
-4. Auf dem Handy die Adresse öffnen und als Lesezeichen (oder zum Home-Bildschirm) hinzufügen
+## Die erste Amtswoche
 
-**Option B: Lokal**
+- **Stadt** zeigt Frau Knaus’ Prognose. Zu Beginn fehlen jede Woche 11 Nahrung. Zwei Ausbauten der Felder schaffen im Frühling Luft für andere Pläne.
+- **Markt** hilft bei Engpässen. Für 35 Gold bekommst du 20 Nahrung. Später kannst du Bier verkaufen oder ein Stadtfest ausrichten.
+- **Rat** regelt Steuern und Verordnungen. Nach zwölf Ausbauten erhältst du das Stadtrecht und kannst mit genügend Rückhalt die Verfassung ändern.
+- **Gilden** vergeben zu jeder Jahreszeit neue Aufträge. Eine Lieferung bringt Gold und 10 Punkte Ansehen bei der jeweiligen Gilde.
+- **Chronik** hält die Folgen deiner Beschlüsse fest. Wer im Tau-Streit die Seiler auf seiner Seite hat, kann sie später um Vermittlung bitten.
 
-index.html herunterladen und im Browser öffnen.
+Drei Viertel, zwölf Gebäudetypen, 28 Ratsereignisse und sieben freiwillige Meilensteine erwarten dich. Nach dem Stadtrecht kannst du mit einer Werft die „Frau Knaus“ auf Expedition schicken. Drei Seewege und neun Funde warten auf dich. Auch nach dem letzten Meilenstein geht das Spiel weiter.
+
+## Spielstand mitnehmen
+
+Der Browser speichert automatisch. Beim ersten Start von M2 übernimmt das Spiel auf derselben Website im selben Browserprofil den alten Spielstand aus `altkramm_v1` in `altkramm_v2`. Die alte Sicherung bleibt erhalten.
+
+Unter **Einstellungen** kannst du den Spielstand als JSON exportieren, wieder importieren oder neu anfangen. Sichere ihn vor einem Gerätewechsel oder Neustart. Bei lokal geöffneten Dateien kann schon ein anderer Dateipfad einen eigenen Speicher haben.
 
 ## Projektrollen
 
-- **Spieldesigner & Producer:** Markus (entscheidet Richtung, testet jede Version)
-- **Entwicklung:** Vibe (baut das Spiel, wartet den Code)
-- **Ideen-Sparringspartner:** ChatGPT (Brainstorming, Gegenlesen des Konzepts)
+- **Spieldesigner & Producer** – Markus entscheidet die Richtung und testet jede Version.
+- **Entwicklung** – Vibe baut das Spiel und wartet den Code.
+- **Ideen-Sparringspartner** – ChatGPT sammelt Ideen und liest das Konzept gegen.
 
-Details und Regeln: siehe KONZEPT.md
-
-## Status: Meilenstein M1 (spielbarer Prototyp)
-
-- Kernwerte: Gold, Einwohner, Zufriedenheit, Ordnung, Nahrung, Aberglaube
-- 9 Gebäudeketten inkl. Drachen-Esse (Schmiede-Upgrade)
-- Steuern-Regler und 5 Verordnungen (max. 3 gleichzeitig)
-- 8 humorvolle Ereignisse mit Entscheidungen
-- Buchhalterin Frau Knaus berichtet wöchentlich
-- Chronik der Stadtgeschichte, automatisches Speichern, endloses Spiel
-
-Nächste Meilensteine: M2 Wirtschaft & Viertel, M3 Regierungsformen und Stadtcharakter, M4 die weite Welt.
+[Konzept, Spielregeln und Ausblick](KONZEPT.md) · Tests im Projektordner mit `node --test tests/game.cjs`
