@@ -23,7 +23,7 @@
   header { padding: 14px 14px 4px; }
   header h1 { font-size: 22px; color: var(--gold); letter-spacing: 0.5px; }
   header .sub { color: var(--dim); font-size: 13px; margin-top: 2px; }
-  #stats { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px; scrollbar-width: none; }
+  #stats { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px; scrollbar-width: none; position: sticky; top: 0; z-index: 6; background: var(--bg); box-shadow: 0 4px 8px rgba(0,0,0,0.35); }
   #stats::-webkit-scrollbar { display: none; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; flex: 0 0 auto; }
   .stat .v { font-size: 16px; font-weight: bold; }
@@ -163,20 +163,20 @@ var EVENTS = [
     options:[
       { label:"Die Seiler beg&uuml;nstigen", fx:{gold:-20, order:-4}, note:"Frische Taue, feindselige Weber." },
       { label:"Die Leinenweber beg&uuml;nstigen", fx:{gold:-20, happy:-4}, note:"Der Weber singt ein Spottlied &uuml;ber Seiler. Es ist gut. Das ist das Problem." },
-      { label:"Beide Gilden flechten gemeinsam", fx:{gold:-40, order:4, happy:3}, note:"Das Tau h&auml;lt. Meistens. Bei Regen eher nicht." },
+      { label:"Beide Gilden flechten gemeinsam", fx:{gold:-40, order:4, happy:3}, note:"Das Tau h&auml;lt. Meistens. Bei Regen eher nicht.", follow:{weeks:4, text:"Die Gemeinschaftstaue halten besser als erwartet. Die Gilden feiern das gemeinsam, getrennt.", fx:{happy:2}} },
       { label:"Taue sind eine Fiktion", fx:{order:-8, supers:6}, note:"Der Rat erkl&auml;rt Taue f&uuml;r &uuml;berbewertet. Die Wache h&auml;lt sich fortan am Gel&auml;nder fest." }
     ]},
   { id:"brunnen", single:true, title:"Der Brunnen spricht",
     text:"Der Marktbrunnen hat heute Morgen der Ratsversammlung ein Kompliment gemacht und anschlie&szlig;end geschwiegen wie ein Brunnen. Die Menge wartet auf ein Statement.",
     options:[
-      { label:"Weihest&auml;tte erkl&auml;ren", fx:{supers:10, happy:5}, note:"Pilger kommen. Sie spenden M&uuml;nzen, die der Brunnen schluckt. Er hat nun Liebhabereien." },
+      { label:"Weihest&auml;tte erkl&auml;ren", fx:{supers:10, happy:5}, note:"Pilger kommen. Sie spenden M&uuml;nzen, die der Brunnen schluckt. Er hat nun Liebhabereien.", follow:{weeks:5, text:"Die Brunnen-Weihest&auml;tte lockt Pilger an. Sie hinterlassen Opfergaben, haupts&auml;chlich nasse M&uuml;nzen. Der Brunnen teilt nicht.", fx:{gold:25, supers:3}} },
       { label:"Wassersch&ouml;pfer einstellen", fx:{order:5, gold:-10}, note:"Ein Amt entsteht: Brunnenw&auml;rter. Ihm ist langweilig, aber das Amt ist lebensl&auml;nglich." },
       { label:"Brunnenlauscher anstellen", fx:{gold:-30, trade:6, supers:4}, note:"Ger&uuml;chte am Brunnen ziehen Besucher an. Besonders nasse." }
     ]},
   { id:"zirkus", single:true, title:"Die Vertrauensvollen Vollstrecker",
     text:"Ein Wanderzirkus m&ouml;chte drei Tage auf dem Marktplatz stehen. Die Messerwerferin versichert, dass die Messer nur vor Begeisterung fliegen.",
     options:[
-      { label:"Einlass gew&auml;hren", fx:{gold:-20, happy:8}, note:"Der L&ouml;we bekommt einen Ehrenb&uuml;rgerbrief. Er benimmt sich unauff&auml;lliger als die meisten Ehrenb&uuml;rger." },
+      { label:"Einlass gew&auml;hren", fx:{gold:-20, happy:8}, note:"Der L&ouml;we bekommt einen Ehrenb&uuml;rgerbrief. Er benimmt sich unauff&auml;lliger als die meisten Ehrenb&uuml;rger.", follow:{weeks:6, text:"Der L&ouml;we des Zirkus ist geblieben und hat ein Ehrenamt bei der Nachtwache angenommen. Der Troll besteht auf Schichtdienst.", fx:{order:3, supers:2}} },
       { label:"Nur au&szlig;erhalb der Mauern", fx:{order:4, happy:2}, note:"Der Zirkus steht auf der Wiese und winkt der Stadt freundlich zu. Dauerhaft." },
       { label:"Abweisen", fx:{happy:-5, order:3}, note:"Der Zirkus zieht weiter und singt ein Lied &uuml;ber dich. Es hat vier Strophen." }
     ]},
@@ -192,19 +192,19 @@ var EVENTS = [
     options:[
       { label:"Nachz&auml;hlen lassen", fx:{order:5, gold:-10}, note:"Es war ein Rundungsfehler. Frau Knaus verbrennt den Zettel feierlich." },
       { label:"Sch&ouml;nreden", fx:{happy:4}, note:"Der Rat nennt es 'ein runder Erfolg'. Die Stadt &uuml;bernimmt die Redewendung, ohne zu wissen, wof&uuml;r." },
-      { label:"Als gutes Omen deuten", fx:{supers:8, happy:2}, note:"Runde Zahlen gelten fortan als Gl&uuml;ckszeichen. Die Buchhaltung rundet ab jetzt gn&auml;dig." }
+      { label:"Als gutes Omen deuten", fx:{supers:8, happy:2}, note:"Runde Zahlen gelten fortan als Gl&uuml;ckszeichen. Die Buchhaltung rundet ab jetzt gn&auml;dig.", follow:{weeks:6, text:"Runde Zahlen wirken weiter als Gl&uuml;ckszeichen. Frau Knaus denkt inzwischen in runden Zahlen, was die Buchhaltung vereinfacht hat.", fx:{gold:15}} }
     ]},
   { id:"schindeln", single:true, title:"Feuerfeste Dachschindeln",
     text:"Ein fahrender H&auml;ndler bietet 'feuerfeste' Dachschindeln an. Das Zertifikat ist mit Fusel beschriftet, was der H&auml;ndler 'handgeschnitten' nennt.",
     options:[
-      { label:"Kaufen", fx:{gold:-60, dach:1, happy:2}, note:"Die D&auml;cher sind jetzt offiziell feuerfest. Die Nachbarn glauben das bedingungslos, was fast so gut ist." },
+      { label:"Kaufen", fx:{gold:-60, dach:1, happy:2}, note:"Die D&auml;cher sind jetzt offiziell feuerfest. Die Nachbarn glauben das bedingungslos, was fast so gut ist.", follow:{weeks:8, text:"Die feuerfesten Dachschindeln halten ein Gewitter stand. Die Nachbarn sind entt&auml;uscht, dass nichts brennt.", fx:{happy:3}} },
       { label:"Ablehnen", fx:{order:2}, note:"Der H&auml;ndler zieht weiter und notiert den Namen der Stadt in ein schwarzes B&uuml;chlein." },
-      { label:"Selbst experimentieren", fx:{gold:-20, supers:3}, note:"Das Rathausdach brennt jetzt kontrollierter. Sagt die Statik." }
+      { label:"Selbst experimentieren", fx:{gold:-20, supers:3}, note:"Das Rathausdach brennt jetzt kontrollierter. Sagt die Statik.", follow:{weeks:5, text:"Das Experiment wird fortgesetzt. Ergebnis: Der Ratskeller ist jetzt angenehm rauchfrei. Der Rest des Rathauses nicht mehr ganz.", fx:{gold:-15}} }
     ]},
   { id:"botschaft", single:true, title:"Ein Bote aus Br&uuml;gge",
     text:"Ein Bote offeriert einen Handelsvertrag: feste Zolleinnahmen gegen ein F&auml;sschen Entschuldigung f&uuml;r ein Ereignis, das noch gar nicht passiert ist.",
     options:[
-      { label:"Unterschreiben", fx:{gold:-40, trade:8, happy:2}, note:"Der Vertrag h&auml;lt. Das F&auml;sschen auch. Niemand fragt, wof&uuml;r es sich entschuldigt." },
+      { label:"Unterschreiben", fx:{gold:-40, trade:8, happy:2}, note:"Der Vertrag h&auml;lt. Das F&auml;sschen auch. Niemand fragt, wof&uuml;r es sich entschuldigt.", follow:{weeks:10, text:"Das Ereignis, f&uuml;r das Br&uuml;gge sich entschuldigt hat, ist eingetreten: ein Handelskonvoi. Das F&auml;sschen hat gewirkt.", fx:{trade:5}} },
       { label:"H&ouml;flich ablehnen", fx:{order:3}, note:"Der Bote verbeugt sich und entschuldigt sich f&uuml;r das Fragen. Es ist ungew&ouml;hnlich angenehm." },
       { label:"Das F&auml;sschen zuerst pr&uuml;fen", fx:{gold:-12, trade:3, happy:1}, note:"Das F&auml;sschen enth&auml;lt Entschuldigung. Gute Qualit&auml;t." }
     ]},
@@ -213,7 +213,7 @@ var EVENTS = [
     options:[
       { label:"Feiern lassen", fx:{gold:-20, happy:7}, note:"Der Ball ist ein Erfolg. Zwei Zunftmeister tanzen miteinander, was fast ein Friedensschluss ist." },
       { label:"Zur Pflichtveranstaltung erkl&auml;ren", fx:{gold:-10, order:5, happy:-2}, note:"Die Stimmung ist dienstlich. Alle tanzen. Niemand l&auml;chelt. Es ist sehr effizient." },
-      { label:"Verbieten", fx:{order:-8, happy:-6}, note:"Die Gilden feiern trotzdem. In deinem Namen. Mit Einladungen." }
+      { label:"Verbieten", fx:{order:-8, happy:-6}, note:"Die Gilden feiern trotzdem. In deinem Namen. Mit Einladungen.", follow:{weeks:4, text:"Die Gilden feiern einen 'Arbeitstermin' im Wald. Die Chronik h&auml;lt das f&uuml;r einen Ball und beh&auml;lt das f&uuml;r sich.", fx:{order:-3, happy:2}} }
     ]}
 ];
 
@@ -227,7 +227,8 @@ function freshState() {
     week: 1, gold: 250, pop: 87, happy: 70, order: 60, supers: 50,
     tax: 10, laws: {}, food: 100, tradeBonus: 0, dach: 0,
     lvl: { felder:1, fischer:1, holz:0, markt:0, schmiede:0, esse:0, zoll:0, brau:0, wache:0 },
-    project: null, chronicle: [], ledger: "", used: {}
+    project: null, chronicle: [], ledger: "", used: {},
+    pending: [], lastEvent: 0, notices: []
   };
 }
 
@@ -237,6 +238,9 @@ function loadState() {
     if (!raw) return freshState();
     var st = JSON.parse(raw);
     if (!st || typeof st.week !== "number") return freshState();
+    if (!st.pending) st.pending = [];
+    if (typeof st.lastEvent !== "number") st.lastEvent = 0;
+    if (!st.notices) st.notices = [];
     return st;
   } catch (e) { storageOk = false; return freshState(); }
 }
@@ -334,6 +338,19 @@ function nextWeek() {
     }
   }
 
+  s.notices = [];
+  var due = [];
+  var rest = [];
+  s.pending.forEach(function(p) {
+    if (p.due <= s.week) due.push(p); else rest.push(p);
+  });
+  s.pending = rest;
+  due.forEach(function(p) {
+    applyFx(p.fx);
+    s.notices.push(p.text);
+    chron("Woche " + s.week + ":", p.text);
+  });
+
   if (s.gold <= 0 && inc.net < 0) {
     chron("Woche " + s.week + ":", "Die Kasse ist leer. Die Gl&auml;ubiger &uuml;ben Geduld in Reimform.");
   }
@@ -353,7 +370,7 @@ function nextWeek() {
   saveState();
   render();
 
-  if (s.week >= 2 && Math.random() < 0.45) maybeEvent();
+  if (s.week >= 3 && s.week - s.lastEvent >= 2 && Math.random() < 0.4) maybeEvent();
 }
 
 function maybeEvent() {
@@ -375,6 +392,8 @@ function showEvent(ev) {
       var op = ev.options.find(function(o) { return o.label === btn.getAttribute("data-opt"); });
       applyFx(op.fx);
       if (ev.single) s.used[ev.id] = true;
+      s.lastEvent = s.week;
+      if (op.follow) s.pending.push({ due: s.week + op.follow.weeks, text: op.follow.text, fx: op.follow.fx });
       chron("Woche " + s.week + ":", ev.title + " &mdash; " + op.label + ". " + (op.note || ""));
       document.getElementById("modal").classList.remove("on");
       saveState();
@@ -465,6 +484,12 @@ function render() {
 function renderStadt() {
   var el = document.getElementById("stadt");
   var html = "";
+
+  if (s.notices && s.notices.length) {
+    html += "<div class='card'><h3>Meldungen</h3>";
+    s.notices.forEach(function(n) { html += "<p style='color:var(--txt)'>" + n + "</p>"; });
+    html += "</div>";
+  }
 
   html += "<div class='card'><h3>Bericht der Buchhalterin</h3><p class='ledger'>" + s.ledger + "</p></div>";
 
