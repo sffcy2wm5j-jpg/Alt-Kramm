@@ -156,6 +156,47 @@ test('Verfassungen brauchen Stadtrecht, Rückhalt und zwölf Wochen bis zur näc
   assert.ok(charter(s, 'rat'));
 });
 
+test('Tyrannei und Oligarchie drehen an echten Regeln', () => {
+  const s = fullTown();
+  s.gold = 1000;
+  s.tax = 20;
+  s.grudge = 10;
+  assert.equal(charter(s, 'tyrann'), false, 'Ordnung fehlt');
+  s.order = 70;
+  assert.ok(charter(s, 'tyrann'));
+  const tyr = forecast(s);
+  const rat = forecast({...structuredClone(s), regime: 'rat'});
+  assert.ok(tyr.tax > rat.tax, '+35 % Steuern');
+  assert.equal(tyr.target - rat.target, -12);
+  assert.equal(tyr.safety - rat.safety, 10);
+  assert.equal(charter(s, 'rat'), false, 'zwölf Wochen Wartezeit');
+  s.lastEvent = s.week;
+  tick(s);
+  assert.equal(s.grudge, 9, 'Unmut schmilzt trotz 20 % Steuern');
+  s.week = 51; s.lastEvent = s.week; s.tax = 10;
+  const guild = s.guilds.hafen;
+  tick(s);
+  assert.equal(s.guilds.hafen, guild - 1, 'Gildenmisstrauen alle vier Wochen');
+  s.happy = 30; s.lastEvent = s.week; s.grudge = 0;
+  const pop = s.pop;
+  tick(s);
+  assert.equal(s.pop, pop - 1, 'Abwanderung ab 45 Zufriedenheit');
+  s.week += 11;
+  s.gold = 299;
+  assert.equal(charter(s, 'oligarchie'), false, 'Wahlgeld fehlt');
+  s.gold = 1000;
+  assert.ok(charter(s, 'oligarchie'));
+  assert.equal(s.gold, 700, '300 Gold Wahlgeld');
+  const oli = forecast(s);
+  const base = forecast({...structuredClone(s), regime: 'rat'});
+  assert.ok(oli.tax > base.tax && oli.trade > base.trade);
+  assert.equal(oli.target - base.target, -6);
+  assert.equal(oli.safety - base.safety, -4);
+  s.lvl.felder = 0;
+  assert.ok(cost(s, B.felder) < cost({...structuredClone(s), regime: 'rat'}, B.felder), 'Baukosten −20 %');
+  assert.equal(decodeSave(JSON.stringify(s)).regime, 'oligarchie', 'Spielstand behält die Verfassung');
+});
+
 test('Der Tau-Streit sperrt die Woche und beeinflusst den Möwenrat auch nach dem Laden', () => {
   let s = fresh();
   assert.ok(build(s, 'fischer'));

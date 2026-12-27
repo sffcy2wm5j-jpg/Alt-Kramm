@@ -539,7 +539,7 @@ const clamp=(v,lo=0,hi=100)=>Math.min(hi,Math.max(lo,v));
 const sum=items=>items.reduce((x,y)=>x+y,0);
 const stage=t=>sum(Object.values(t.lvl))>=14;
 const capacity=t=>180+t.lvl.speicher*120;
-const cost=(t,b)=>Math.round(b.cost*(1+t.lvl[b.id]*0.28)*(1-t.lvl.holz*0.05)/5)*5;
+const cost=(t,b)=>Math.round(b.cost*(1+t.lvl[b.id]*0.28)*(1-t.lvl.holz*0.05)*(t.regime==='oligarchie'?0.8:1)/5)*5;
 const timber=(t,b)=>b.wood+(b.wood?t.lvl[b.id]*3:0);
 const STORE='altkramm_v2';
 const OLD='altkramm_v1';
@@ -598,13 +598,23 @@ const REGIMES={
  rat:['Rat der Zünfte','Der alte Rat tagt. Keine zusätzlichen Abgaben oder Privilegien.'],
  doge:['Dogenamt','+25 % Handel, −5 Ordnung. Die Flotte erhält Vorfahrt.', 'hafen'],
  meister:['Meisterrat','+30 % Ertrag aus Handwerk, −4 Zufriedenheit. Auch sonntags wird gehämmert.', 'handwerk'],
- parlament:['Gelehrtenparlament','+7 Zufriedenheit, −20 % Steuern. Jede Frage wird zweimal gestellt.', 'gelehrte']
+ parlament:['Gelehrtenparlament','+7 Zufriedenheit, −20 % Steuern. Jede Frage wird zweimal gestellt.', 'gelehrte'],
+ tyrann:['Tyrannei','+35 % Steuern, kein Unmut durch Steuern, Ordnung +10. Zufriedenheit −12, Bürger wandern früher fort, alle vier Wochen verlieren alle Gilden 1 Ansehen. Frau Knaus schreibt die Chronik jetzt in Wir-Form, für den Fall der Fälle.', null, t=>t.order>=70],
+ oligarchie:['Oligarchie','+25 % Steuern, +20 % Handel, Baukosten −20 %. Zufriedenheit −6, Ordnung −4. Die Wahl kostet 300 Gold, von denen niemand weiß, wem sie gehören.', null, t=>t.gold>=300, 300]
 };
 function charter(t,id){
  if(t.active||!stage(t)||!Object.hasOwn(REGIMES,id)||id===t.regime||(t.lastCharter&&t.week-t.lastCharter<12))return false;
- const guild=REGIMES[id][2];
+ const [name,,guild,need,fee]=REGIMES[id];
  if(guild&&t.guilds[guild]<65)return false;
- t.regime=id;t.lastCharter=t.week;tell(t,'Neue Verfassung beschlossen. Es regiert der Stadtrat unter dem Titel „'+REGIMES[id][0]+'“.');return true;
+ if(need&&!need(t))return false;
+ if(fee&&t.gold<fee)return false;
+ t.gold-=(fee||0);t.regime=id;t.lastCharter=t.week;
+ tell(t,id==='tyrann'
+  ?'Neue Verfassung: Tyrannei. Der Rat hat sich aufgelöst und dir die Schlüssel übergeben. Frau Knaus führt jetzt zwei Bücher: eines für die Stadt, eines für den Fall, dass später jemand fragt.'
+  :id==='oligarchie'
+  ?'Neue Verfassung: Oligarchie. Drei Familien haben den Rat gekauft und dir eine Quittung über 300 Gold ausgestellt. Frau Knaus verbucht sie unter „Beteiligung, rein privat“.'
+  :'Neue Verfassung beschlossen. Es regiert der Stadtrat unter dem Titel „'+name+'“.');
+ return true;
 }
 function goal(t){return GOALS.find(g=>!t.completed.includes(g[0]))}
 function checkGoals(t){
@@ -676,18 +686,18 @@ function forecast(t){
  const cut=l.holz*3+(L.geleit?2:0);
  const ships=Math.min(Math.max(0,l.werft-(t.voyage?1:0)),Math.floor((t.wood+cut)/2));
  const wood=cut-ships*2;
- const trade=Math.round((20+14*l.markt+13*l.zoll+t.tradeBonus+(L.marktfrieden?8:0)+merch+(birds?8:0)+22*ships)*(t.regime==='doge'?1.25:1));
+ const trade=Math.round((20+14*l.markt+13*l.zoll+t.tradeBonus+(L.marktfrieden?8:0)+merch+(birds?8:0)+22*ships)*(t.regime==='doge'?1.25:t.regime==='oligarchie'?1.2:1));
  const craft=Math.round((17*l.schmiede+31*l.esse+(L.zunftzwang?6:0)+tools)*(t.regime==='meister'?1.3:1));
  const theft=Math.ceil(Math.max(0,55-t.order)*.01*trade);
- const tax=Math.round(t.pop*t.tax*.02*(t.regime==='parlament' ? 0.8 : 1)*(1-t.grudge*.012));
+ const tax=Math.round(t.pop*t.tax*.02*(t.regime==='parlament'?0.8:t.regime==='tyrann'?1.35:t.regime==='oligarchie'?1.25:1)*(1-t.grudge*.012));
  const maint=sum(BUILDINGS.map(x=>l[x.id]*x.maint));
  const wages=Math.round(t.pop*.05),laws=sum(LAWS.filter(x=>L[x.id]).map(x=>x.cost));
  const research=5*l.akademie+(t.supers>=70?4:0);
  const net=trade+craft+tax+research-maint-wages-laws-theft;
  const target=clamp(62+2*t.atlas.stern-t.tax+4*brew+3*l.akademie+(L.brotpreis?5:0)-(L.ausgangssperre?7:0)-(L.zunftzwang?2:0)+science+
-  (t.regime==='parlament'?7:t.regime==='meister'?-4:0)-Math.ceil(t.grudge*.55)+(t.feast>0?12:0)+(t.order>=65?3:0));
+  (t.regime==='parlament'?7:t.regime==='meister'?-4:t.regime==='tyrann'?-12:t.regime==='oligarchie'?-6:0)-Math.ceil(t.grudge*.55)+(t.feast>0?12:0)+(t.order>=65?3:0));
  const safety=clamp(50+2*t.atlas.nebel+l.wache*8+l.zoll*4+(L.ausgangssperre?14:0)+(L.marktfrieden?3:0)+(L.feuerordnung?3:0)-
-  (t.regime==='doge'?5:0)-(t.supers>=70?5:0)-(t.pop>130?5:0));
+  (t.regime==='doge'?5:0)+(t.regime==='tyrann'?10:0)-(t.regime==='oligarchie'?4:0)-(t.supers>=70?5:0)-(t.pop>130?5:0));
  const risk=!l.esse?0:L.feuerordnung?2:t.dach?5:9;
  return {b,trade,craft,research,tax,wages,laws,maint,theft,net,grain,harvest,need,brew,food,raw,hunger,cut,ships,wood,beer:brew,target,safety,risk};
 }
@@ -777,12 +787,13 @@ function advance(t,random=Math.random){
  t.happy=clamp(adjust(t.happy,a.target)-(a.hunger?9:0)-(t.gold===0&&a.net<0?5:0));
  t.order=clamp(adjust(t.order,a.safety)-(a.hunger?4:0));
  t.supers=clamp(t.supers+t.lvl.esse*2-t.lvl.akademie);
- t.grudge=clamp(t.grudge+(t.tax>=18?2:t.tax>=15?1:t.tax<=12?-1:0),0,24);
+ t.grudge=t.regime==='tyrann'?Math.max(0,t.grudge-1):clamp(t.grudge+(t.tax>=18?2:t.tax>=15?1:t.tax<=12?-1:0),0,24);
  if(t.tax>=18&&t.week%4===0)apply(t,{hafen:-2,handwerk:-2,gelehrte:-1});
+ if(t.regime==='tyrann'&&t.week%4===0)apply(t,{hafen:-1,handwerk:-1,gelehrte:-1});
  if(a.hunger){
   t.pop--;tell(t,'Hunger in der Stadt. Frau Knaus empfiehlt, auf dem Markt Brot zu kaufen.');
  }else if(t.happy>=60&&t.food>0&&random()<.72)t.pop+=t.happy>=80?2:1;
- if(t.happy<35)t.pop--;
+ if(t.happy<(t.regime==='tyrann'?45:35)){t.pop--;if(t.regime==='tyrann')tell(t,'Unter der Tyrannei wandern Familien fort. Der Chronist notiert ihre Namen zweimal, der Reihenfolge halber.')}
  t.pop=Math.max(10,t.pop);
  if(t.pop>before&&t.pop%25===0)log(t,'Alt-Kramm zählt jetzt '+t.pop+' Einwohner.');
  if(a.risk&&random()*100<a.risk){
@@ -1143,7 +1154,7 @@ function market(a){
 }
 function taxHint(a){
  return `${line('Steuereinnahmen',a.tax+' Gold / Woche')}${line('Wochenbilanz',delta(a.net,' Gold'))}${line('Ziel für Zufriedenheit',a.target+' %')}${line('Steuerunmut',s.grudge+' / 24')}
- <p class="tip gap">${s.tax>=18?'Die Gilden verlieren Vertrauen. Der Unmut steigt um 2 pro Woche.':s.tax>=15?'Die Steuerlast erhöht den Unmut um 1 pro Woche.':s.tax<=12?'Der Unmut sinkt jede Woche um 1, solange der Satz höchstens 12 % beträgt.':'Der Steuerunmut bleibt gleich.'} Unmut senkt Zufriedenheit und Steuereinnahmen.</p>`;
+ <p class="tip gap">${s.regime==='tyrann'?'Unter der Tyrannei erzeugen Steuern keinen Unmut. Bestehender Unmut schmilzt um 1 pro Woche. Frau Knaus nennt das „Vertrauensvorschuss“.':s.tax>=18?'Die Gilden verlieren Vertrauen. Der Unmut steigt um 2 pro Woche.':s.tax>=15?'Die Steuerlast erhöht den Unmut um 1 pro Woche.':s.tax<=12?'Der Unmut sinkt jede Woche um 1, solange der Satz höchstens 12 % beträgt.':'Der Steuerunmut bleibt gleich.'} Unmut senkt Zufriedenheit und Steuereinnahmen.</p>`;
 }
 function council(a){
  const count=Object.keys(s.laws).length,wait=s.lastCharter?Math.max(0,12-s.week+s.lastCharter):0;
@@ -1157,9 +1168,9 @@ function council(a){
   ${btn('law',l.id,on?'Aufheben':'Erlassen',on?'outline soft':'outline',!on&&(count>=3||l.id==='geleit'&&!s.lvl.wache),'data-law="'+l.id+'"')}</div>`
  }).join('')}</section></div><aside class="panel">
  <h3>Verfassung</h3><p class="tip gap">${!stage(s)?'Ab zwölf Ausbauten darfst du eine neue Regierungsform wählen.':wait?'Nächster Wechsel in '+wait+' Wochen.':'Alle zwölf Wochen ist ein Wechsel möglich.'}</p><hr class="rule">
- ${Object.entries(REGIMES).map(([id,[name,desc,g]])=>`<div class="entry"><h4>${name}</h4><p>${desc}</p>
- ${g?`<small>${GUILD[g]} · ${s.guilds[g]} / 65 Ansehen</small>`:''}
- <div class="gap">${s.regime===id?'<b class="up">Im Amt</b>':btn('charter',id,'Wählen','outline',!stage(s)||wait||g&&s.guilds[g]<65)}</div></div>`).join('')}
+ ${Object.entries(REGIMES).map(([id,[name,desc,g,need,fee]])=>`<div class="entry"><h4>${name}</h4><p>${desc}</p>
+ ${g?`<small>${GUILD[g]} · ${s.guilds[g]} / 65 Ansehen</small>`:id==='tyrann'?`<small>Ordnung ${s.order} / 70</small>`:id==='oligarchie'?`<small>Bestechungsgeld ${s.gold} / 300 Gold</small>`:''}
+ <div class="gap">${s.regime===id?'<b class="up">Im Amt</b>':btn('charter',id,'Wählen','outline',!stage(s)||wait||(g&&s.guilds[g]<65)||(need&&!need(s))||(fee&&s.gold<fee))}</div></div>`).join('')}
  </aside></div>`;
 }
 function guilds(){

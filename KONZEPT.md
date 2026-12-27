@@ -57,6 +57,8 @@ Die Akademie bringt je Stufe 5 Gold aus Bildung, 3 Zufriedenheit und wöchentlic
 | Dogenamt | Hafenbund ab 65 Ansehen | +25 % Handel, −5 Ordnung |
 | Meisterrat | Handwerkszunft ab 65 Ansehen | +30 % Handwerk, −4 Zufriedenheit |
 | Gelehrtenparlament | Kollegium ab 65 Ansehen | +7 Zufriedenheit, −20 % Steuereinnahmen |
+| Tyrannei | Ordnung 70 | +35 % Steuern, kein Unmut durch Steuern, Ordnung +10. Zufriedenheit −12, Abwanderung ab 45 Zufriedenheit, alle vier Wochen verlieren alle Gilden 1 Ansehen |
+| Oligarchie | 300 Gold Wahlgeld | +25 % Steuern, +20 % Handel, Baukosten −20 %. Zufriedenheit −6, Ordnung −4 |
 
 ## 7. Fantasy im Alltag
 
@@ -85,7 +87,7 @@ Die Stadt entwickelt sich aus vielen kleinen Beschlüssen. Diese Richtungen blei
 - **M0 · Konzept** wurde am 27.12.2026 beschlossen.
 - **M1 und M1.1 · Prototyp** führten die Grundwerte, neun Gebäudetypen, acht Ereignisse, die Chronik und verzögerte Folgen ein.
 - **M2 · Hafenrat** ergänzt Wirtschaft, Viertel, Jahreszeiten, Schiffbau, Gildenaufträge und sieben freiwillige Meilensteine. Das Stadtrecht und die ersten Verfassungen geben einen Ausblick auf M3.
-- **M3 · Stadtcharakter und Regierung** soll die Spielweise im Stadtbild und in den politischen Regeln stärker sichtbar machen. Ideen bleiben Abstimmungen über große Ausgaben, Tyrannei und Oligarchie.
+- **M3 · Stadtcharakter und Regierung** begann am 27.12.2026 mit Tyrannei und Oligarchie. Noch offen sind Abstimmungen über große Ausgaben und ein Stadtbild, das die Spielrichtung zeigt.
 - **M4 · Die weite Welt** soll Nachbarorte, Ruf, Herzog, Handelsrouten und Besucher ins Spiel bringen.
 - **M5 · Feinschliff** widmet sich Balance, weiteren Ereignissen, Grafik und Ton.
 

@@ -16,7 +16,7 @@ Lade [index.html](index.html) herunter und öffne die gespeicherte Datei im Brow
 
 - **Stadt** zeigt Frau Knaus’ Prognose. Zu Beginn fehlen jede Woche 11 Nahrung. Zwei Ausbauten der Felder schaffen im Frühling Luft für andere Pläne.
 - **Markt** hilft bei Engpässen. Für 35 Gold bekommst du 20 Nahrung. Später kannst du Bier verkaufen oder ein Stadtfest ausrichten.
-- **Rat** regelt Steuern und Verordnungen. Nach zwölf Ausbauten erhältst du das Stadtrecht und kannst mit genügend Rückhalt die Verfassung ändern.
+- **Rat** regelt Steuern und Verordnungen. Nach zwölf Ausbauten erhältst du das Stadtrecht und kannst mit genügend Rückhalt die Verfassung ändern. Sechs Verfassungen stehen bereit, vom Dogenamt bis zur Tyrannei.
 - **Gilden** vergeben zu jeder Jahreszeit neue Aufträge. Eine Lieferung bringt Gold und 10 Punkte Ansehen bei der jeweiligen Gilde.
 - **Chronik** hält die Folgen deiner Beschlüsse fest. Wer im Tau-Streit die Seiler auf seiner Seite hat, kann sie später um Vermittlung bitten.
 
