@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Der Bürgermeister von Alt-Kramm</title>
+<style>
+  :root {
+    --bg: #171008;
+    --card: #241a10;
+    --line: #4a3a24;
+    --gold: #d4a72c;
+    --txt: #efe6d5;
+    --dim: #b3a58e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: var(--bg); color: var(--txt);
+    padding-bottom: 92px;
+    -webkit-text-size-adjust: 100%;
+  }
+  header { padding: 14px 14px 4px; }
+  header h1 { font-size: 22px; color: var(--gold); letter-spacing: 0.5px; }
+  header .sub { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  #stats { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px; scrollbar-width: none; }
+  #stats::-webkit-scrollbar { display: none; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; flex: 0 0 auto; }
+  .stat .v { font-size: 16px; font-weight: bold; }
+  .stat .l { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.4px; }
+  nav { display: flex; gap: 6px; padding: 4px 14px 8px; }
+  nav button {
+    flex: 1; background: var(--card); border: 1px solid var(--line); color: var(--dim);
+    border-radius: 10px; padding: 10px 4px; font-size: 14px; font-family: inherit;
+  }
+  nav button.on { color: var(--gold); border-color: var(--gold); }
+  section { display: none; padding: 4px 14px; }
+  section.on { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .card h3 { font-size: 15px; color: var(--gold); }
+  .card p { font-size: 13px; color: var(--dim); margin: 4px 0 8px; line-height: 1.4; }
+  .card .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .lvl { letter-spacing: 2px; font-size: 12px; color: var(--gold); }
+  button.act {
+    background: #332614; border: 1px solid var(--gold); color: var(--gold);
+    border-radius: 10px; padding: 10px 14px; font-size: 14px; font-family: inherit; cursor: pointer;
+  }
+  button.act:disabled { opacity: 0.35; cursor: default; }
+  button.ghost {
+    background: transparent; border: 1px solid var(--line); color: var(--dim);
+    border-radius: 10px; padding: 10px 14px; font-size: 14px; font-family: inherit; cursor: pointer;
+  }
+  button.ghost.on { border-color: var(--gold); color: var(--gold); }
+  .ledger { font-size: 13px; line-height: 1.5; color: var(--txt); }
+  .ledger .fr { color: var(--dim); font-style: italic; }
+  input[type=range] { width: 100%; accent-color: var(--gold); height: 34px; }
+  .taxval { font-size: 18px; color: var(--gold); font-weight: bold; }
+  .note { font-size: 12px; color: var(--dim); font-style: italic; margin-top: 6px; }
+  .chron { font-size: 13px; color: var(--dim); border-left: 2px solid var(--line); padding: 2px 0 2px 10px; margin: 7px 0; line-height: 1.4; }
+  .chron b { color: var(--txt); }
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--card); border-top: 1px solid var(--line);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+  footer .hint { font-size: 11px; color: var(--dim); text-align: center; margin-top: 6px; }
+  footer button.act { width: 100%; padding: 14px; font-size: 17px; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  #modal.on { display: flex; }
+  #modal .box {
+    background: var(--card); border: 1px solid var(--gold); border-radius: 14px;
+    max-width: 430px; width: 100%; padding: 18px; max-height: 86vh; overflow: auto;
+  }
+  #modal h2 { color: var(--gold); font-size: 19px; margin-bottom: 8px; }
+  #modal p { font-size: 14px; line-height: 1.5; margin-bottom: 12px; }
+  #modal button.act { display: block; width: 100%; margin: 7px 0; text-align: left; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Alt-Kramm</h1>
+  <div class="sub">Der B&uuml;rgermeister von Alt-Kramm &middot; Woche <span id="weekN">1</span> &middot; Rat der Z&uuml;nfte</div>
+</header>
+<div id="stats"></div>
+<nav>
+  <button data-tab="stadt" class="on">Stadt</button>
+  <button data-tab="rat">Verordnungen</button>
+  <button data-tab="chronik">Chronik</button>
+</nav>
+<section id="stadt" class="on"></section>
+<section id="rat"></section>
+<section id="chronik"></section>
+<div id="modal"><div class="box" id="modalbox"></div></div>
+<footer>
+  <button class="act" id="nextWeek">Woche beenden</button>
+  <div class="hint" id="saveHint">Spielstand wird automatisch gespeichert</div>
+</footer>
+<script>
+"use strict";
+
+/* ---------------- Daten ---------------- */
+
+var BUILDINGS = [
+  { id:"felder", name:"Felder", cost:90, time:2, maint:3, max:3,
+    desc:"+8 Nahrung je Stufe. Getreide, so weit das Auge reicht und der R&uuml;cken tr&auml;gt." },
+  { id:"fischer", name:"Fischerhafen", cost:120, time:2, maint:4, max:3,
+    desc:"+6 Nahrung je Stufe. Der Fisch ist dienstags frisch, was dienstags nicht viel hei&szlig;t." },
+  { id:"holz", name:"Holzf&auml;ller", cost:80, time:1, maint:2, max:3,
+    desc:"&minus;5% Baukosten je Stufe. Die B&auml;ume wurden gefragt. Nicht konkret, aber im Prinzip." },
+  { id:"markt", name:"Markthalle", cost:200, time:2, maint:6, max:3,
+    desc:"+14 Handel je Stufe. Wo Waren zu Gold werden und H&auml;ndler zu Geschichten." },
+  { id:"schmiede", name:"Schmiede", cost:240, time:3, maint:7, max:2,
+    desc:"+16 Handwerk je Stufe. N&auml;gel, Hufe, Mehrzweck-M&ouml;rser." },
+  { id:"esse", name:"Drachen-Esse", cost:420, time:4, maint:10, max:1, req:"schmiede",
+    desc:"+30 Handwerk, Aberglaube steigt, gelegentlich brennt etwas. Ein zahmer Drache heizt die Esse. Der Rauch riecht verd&auml;chtig nach Sonntag." },
+  { id:"zoll", name:"Zollhaus", cost:280, time:3, maint:8, max:2,
+    desc:"+12 Handel und +1 Ordnung je Stufe. Pergament hat auch einen Preis." },
+  { id:"brau", name:"Brauhaus", cost:190, time:2, maint:5, max:3,
+    desc:"+3 Zufriedenheit je Stufe und Woche. Bier ist fl&uuml;ssiges Gemeinwesen." },
+  { id:"wache", name:"Wachhaus", cost:160, time:2, maint:6, max:3,
+    desc:"+2 Ordnung je Stufe und Woche. Die Watch besteht aus einem Troll und einer Fl&ouml;te." }
+];
+
+var LAW_MAX = 3;
+var LAWS = [
+  { id:"marktfrieden", name:"Marktfrieden", cost:4,
+    desc:"+8 Handel, +2 Ordnung je Woche. Wer auf dem Markt streitet, zahlt eine Strafe und eine Wurstsemmel." },
+  { id:"feuerordnung", name:"Feuerverordnung", cost:3,
+    desc:"+1 Ordnung, reduziert Brandrisiko der Drachen-Esse. Eimer stehen bereit. Einer ist sogar gef&uuml;llt." },
+  { id:"ausgangssperre", name:"Ausgangssperre", cost:0,
+    desc:"+6 Ordnung, &minus;6 Zufriedenheit je Woche. Nach Einbruch der Nacht ist die Stra&szlig;e leer. Und die Stra&szlig;e mags." },
+  { id:"brotpreis", name:"Brotpreis-Festsetzung", cost:6,
+    desc:"+4 Zufriedenheit je Woche. Das Brot ist g&uuml;nstig, der B&auml;cker launisch." },
+  { id:"zunftzwang", name:"Zunftzwang", cost:0,
+    desc:"+6 Handwerk, &minus;2 Zufriedenheit je Woche. Wer ein Handwerk aus&uuml;bt, geh&ouml;rt einer Gilde. Wer aus&uuml;bt, ohne zu geh&ouml;ren, geh&ouml;rt bald gar nirgends dazu." }
+];
+
+var DONE_GAGS = {
+  felder: "Die neuen Felder tragen. Der Ackerb&uuml;rger nickt anerkennend, was bei ihm aussieht wie Kopfsch&uuml;tteln.",
+  fischer: "Der Fischerhafen ist fertig. Die M&ouml;wen gr&uuml;nden eine Gilde.",
+  holz: "Der Holzf&auml;ller r&auml;umt. Ein Wald setzt sich zur Wehr, verliert.",
+  markt: "Die Markthalle &ouml;ffnet. Drei H&auml;ndler streiten sofort um denselben Stand. Ein guter Anfang.",
+  schmiede: "Die Schmiede gl&uuml;ht. Der Schmied lehnt sich zur&uuml;ck und nennt das Qualit&auml;tssicherung.",
+  esse: "Die Drachen-Esse brennt. Beabsichtigt, diesmal.",
+  zoll: "Das Zollhaus er&ouml;ffnet. Der erste Z&ouml;llner hat bereits ein Lieblingsstempel.",
+  brau: "Das Brauhaus braut. Die Nachbarn beschweren sich &uuml;ber den Geruch, aber morgens fr&uuml;her.",
+  wache: "Das Wachhaus steht. Der Troll besteht auf seinem dienstfreien Dienstag."
+};
+
+var LEDGER_REMARKS = [
+  "Alles ordnungsgem&auml;&szlig;. Leider.",
+  "Ich habe die Ausgaben sortiert. Die unn&ouml;tigen stehen oben.",
+  "Die Zahlen sind stimmig. Das ist mir schon verd&auml;chtig vorgekommen.",
+  "Ich empfehle, mit dem Gewinn das zu tun, was Kluge tun. Ich wei&szlig; nur nicht was.",
+  "Die Kasse atmet. Das ist mehr, als manche B&uuml;rger sagen k&ouml;nnen.",
+  "Buchhaltung ist die Kunst, aus Notwendigkeit Langeweile zu machen.",
+  "Ein Fehlbetrag hat sich entschuldigt und ist gegangen."
+];
+
+var EVENTS = [
+  { id:"tau", single:true, title:"Der Tau-Streit",
+    text:"Die Gilde der Seiler und die der Leinenweber beanspruchen beide das Recht, Taue zu flechten. Die Stadt braucht dringend Taue. Beide Gilden haben f&uuml;r die Anh&ouml;rung Wurst mitgebracht. Die Wurst ist verd&auml;chtig identisch.",
+    options:[
+      { label:"Die Seiler beg&uuml;nstigen", fx:{gold:-20, order:-4}, note:"Frische Taue, feindselige Weber." },
+      { label:"Die Leinenweber beg&uuml;nstigen", fx:{gold:-20, happy:-4}, note:"Der Weber singt ein Spottlied &uuml;ber Seiler. Es ist gut. Das ist das Problem." },
+      { label:"Beide Gilden flechten gemeinsam", fx:{gold:-40, order:4, happy:3}, note:"Das Tau h&auml;lt. Meistens. Bei Regen eher nicht." },
+      { label:"Taue sind eine Fiktion", fx:{order:-8, supers:6}, note:"Der Rat erkl&auml;rt Taue f&uuml;r &uuml;berbewertet. Die Wache h&auml;lt sich fortan am Gel&auml;nder fest." }
+    ]},
+  { id:"brunnen", single:true, title:"Der Brunnen spricht",
+    text:"Der Marktbrunnen hat heute Morgen der Ratsversammlung ein Kompliment gemacht und anschlie&szlig;end geschwiegen wie ein Brunnen. Die Menge wartet auf ein Statement.",
+    options:[
+      { label:"Weihest&auml;tte erkl&auml;ren", fx:{supers:10, happy:5}, note:"Pilger kommen. Sie spenden M&uuml;nzen, die der Brunnen schluckt. Er hat nun Liebhabereien." },
+      { label:"Wassersch&ouml;pfer einstellen", fx:{order:5, gold:-10}, note:"Ein Amt entsteht: Brunnenw&auml;rter. Ihm ist langweilig, aber das Amt ist lebensl&auml;nglich." },
+      { label:"Brunnenlauscher anstellen", fx:{gold:-30, trade:6, supers:4}, note:"Ger&uuml;chte am Brunnen ziehen Besucher an. Besonders nasse." }
+    ]},
+  { id:"zirkus", single:true, title:"Die Vertrauensvollen Vollstrecker",
+    text:"Ein Wanderzirkus m&ouml;chte drei Tage auf dem Marktplatz stehen. Die Messerwerferin versichert, dass die Messer nur vor Begeisterung fliegen.",
+    options:[
+      { label:"Einlass gew&auml;hren", fx:{gold:-20, happy:8}, note:"Der L&ouml;we bekommt einen Ehrenb&uuml;rgerbrief. Er benimmt sich unauff&auml;lliger als die meisten Ehrenb&uuml;rger." },
+      { label:"Nur au&szlig;erhalb der Mauern", fx:{order:4, happy:2}, note:"Der Zirkus steht auf der Wiese und winkt der Stadt freundlich zu. Dauerhaft." },
+      { label:"Abweisen", fx:{happy:-5, order:3}, note:"Der Zirkus zieht weiter und singt ein Lied &uuml;ber dich. Es hat vier Strophen." }
+    ]},
+  { id:"raeuber", single:false, title:"Ehrliche Unternehmer",
+    text:"Auf der Landstra&szlig;e erheben selbsternannte 'ehrliche Unternehmer' eine freiwillige Schutzgeb&uuml;hr. Sie stellen sogar Rechnungen aus. Mit Stempel.",
+    options:[
+      { label:"Die Wache losschicken", fx:{order:5, gold:-10}, note:"Die Watch r&auml;umt auf. Der Troll verwechselt zwei R&auml;uber miteinander, was rechtlich folgenlos ist." },
+      { label:"Die Rechnung bezahlen", fx:{gold:-40, happy:3, supers:2}, note:"Die Rechnung ist quittiert. Der Stempel ist sch&ouml;ner als deiner." },
+      { label:"Die Stra&szlig;e sperren", fx:{trade:-4, order:2}, note:"Die Stra&szlig;e ist sicher. Und leer. F&uuml;r alle." }
+    ]},
+  { id:"rundeZahlen", single:true, title:"Verd&auml;chtig runde Zahlen",
+    text:"Frau Knaus, die Buchhalterin, meldet: 'Die Summe dieser Woche ist verd&auml;chtig rund.' Der Rat bittet sie, das zu pr&auml;zisieren. Sie pr&auml;zisiert: 'Runder als Zehn. Das ist unanst&auml;ndig.'",
+    options:[
+      { label:"Nachz&auml;hlen lassen", fx:{order:5, gold:-10}, note:"Es war ein Rundungsfehler. Frau Knaus verbrennt den Zettel feierlich." },
+      { label:"Sch&ouml;nreden", fx:{happy:4}, note:"Der Rat nennt es 'ein runder Erfolg'. Die Stadt &uuml;bernimmt die Redewendung, ohne zu wissen, wof&uuml;r." },
+      { label:"Als gutes Omen deuten", fx:{supers:8, happy:2}, note:"Runde Zahlen gelten fortan als Gl&uuml;ckszeichen. Die Buchhaltung rundet ab jetzt gn&auml;dig." }
+    ]},
+  { id:"schindeln", single:true, title:"Feuerfeste Dachschindeln",
+    text:"Ein fahrender H&auml;ndler bietet 'feuerfeste' Dachschindeln an. Das Zertifikat ist mit Fusel beschriftet, was der H&auml;ndler 'handgeschnitten' nennt.",
+    options:[
+      { label:"Kaufen", fx:{gold:-60, dach:1, happy:2}, note:"Die D&auml;cher sind jetzt offiziell feuerfest. Die Nachbarn glauben das bedingungslos, was fast so gut ist." },
+      { label:"Ablehnen", fx:{order:2}, note:"Der H&auml;ndler zieht weiter und notiert den Namen der Stadt in ein schwarzes B&uuml;chlein." },
+      { label:"Selbst experimentieren", fx:{gold:-20, supers:3}, note:"Das Rathausdach brennt jetzt kontrollierter. Sagt die Statik." }
+    ]},
+  { id:"botschaft", single:true, title:"Ein Bote aus Br&uuml;gge",
+    text:"Ein Bote offeriert einen Handelsvertrag: feste Zolleinnahmen gegen ein F&auml;sschen Entschuldigung f&uuml;r ein Ereignis, das noch gar nicht passiert ist.",
+    options:[
+      { label:"Unterschreiben", fx:{gold:-40, trade:8, happy:2}, note:"Der Vertrag h&auml;lt. Das F&auml;sschen auch. Niemand fragt, wof&uuml;r es sich entschuldigt." },
+      { label:"H&ouml;flich ablehnen", fx:{order:3}, note:"Der Bote verbeugt sich und entschuldigt sich f&uuml;r das Fragen. Es ist ungew&ouml;hnlich angenehm." },
+      { label:"Das F&auml;sschen zuerst pr&uuml;fen", fx:{gold:-12, trade:3, happy:1}, note:"Das F&auml;sschen enth&auml;lt Entschuldigung. Gute Qualit&auml;t." }
+    ]},
+  { id:"ball", single:false, title:"Der Gildeball",
+    text:"Die Gilden veranstalten einen Ball. Niemand wei&szlig;, warum, aber alle bestehen darauf, dass er unabwendbar sei.",
+    options:[
+      { label:"Feiern lassen", fx:{gold:-20, happy:7}, note:"Der Ball ist ein Erfolg. Zwei Zunftmeister tanzen miteinander, was fast ein Friedensschluss ist." },
+      { label:"Zur Pflichtveranstaltung erkl&auml;ren", fx:{gold:-10, order:5, happy:-2}, note:"Die Stimmung ist dienstlich. Alle tanzen. Niemand l&auml;chelt. Es ist sehr effizient." },
+      { label:"Verbieten", fx:{order:-8, happy:-6}, note:"Die Gilden feiern trotzdem. In deinem Namen. Mit Einladungen." }
+    ]}
+];
+
+/* ---------------- Spielstand ---------------- */
+
+var STORE_KEY = "altkramm_v1";
+var storageOk = true;
+
+function freshState() {
+  return {
+    week: 1, gold: 250, pop: 87, happy: 70, order: 60, supers: 50,
+    tax: 10, laws: {}, food: 100, tradeBonus: 0, dach: 0,
+    lvl: { felder:1, fischer:1, holz:0, markt:0, schmiede:0, esse:0, zoll:0, brau:0, wache:0 },
+    project: null, chronicle: [], ledger: "", used: {}
+  };
+}
+
+function loadState() {
+  try {
+    var raw = window.localStorage.getItem(STORE_KEY);
+    if (!raw) return freshState();
+    var st = JSON.parse(raw);
+    if (!st || typeof st.week !== "number") return freshState();
+    return st;
+  } catch (e) { storageOk = false; return freshState(); }
+}
+
+function saveState() {
+  try { window.localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+  catch (e) { storageOk = false; }
+}
+
+var s = loadState();
+if (s.week === 1 && s.chronicle.length === 0) {
+  s.chronicle.push("<b>Woche 1:</b> Alt-Kramm z&auml;hlt 87 Einwohner, einen Marktbrunnen mit Meinung und einen B&uuml;rgermeister mit Pl&auml;nen. Frau Knaus rechnet bereits dagegen.");
+}
+
+/* ---------------- Berechnungen ---------------- */
+
+function lvlOf(id) { return s.lvl[id] || 0; }
+
+function buildCost(b) {
+  var disc = 1 - 0.05 * lvlOf("holz");
+  return Math.round(b.cost * disc / 5) * 5;
+}
+
+function calcIncome() {
+  var L = s.laws;
+  var trade = 20 + 14 * lvlOf("markt") + 12 * lvlOf("zoll") + s.tradeBonus + (L.marktfrieden ? 8 : 0);
+  var craft = 16 * lvlOf("schmiede") + (lvlOf("esse") ? 30 : 0) + (L.zunftzwang ? 6 : 0);
+  var taxInc = Math.round(s.pop * (s.tax / 100) * 2);
+  var maint = 0;
+  BUILDINGS.forEach(function(b) { maint += b.maint * lvlOf(b.id); });
+  var wages = Math.round(s.pop * 0.05);
+  var lawCost = 0;
+  LAWS.forEach(function(l) { if (L[l.id]) lawCost += l.cost; });
+  var out = maint + wages + lawCost;
+  return { trade: trade, craft: craft, taxInc: taxInc, maint: maint, wages: wages, lawCost: lawCost, out: out, net: trade + craft + taxInc - out };
+}
+
+function foodBalance() {
+  return 8 * lvlOf("felder") + 6 * lvlOf("fischer") - Math.round(s.pop * 0.3);
+}
+
+function happyTarget() {
+  var t = 50 + 3 * lvlOf("brau") + (12 - s.tax) + (s.laws.brotpreis ? 4 : 0) + (s.laws.ausgangssperre ? -6 : 0);
+  if (lvlOf("esse")) t += 1;
+  return Math.max(5, Math.min(95, t));
+}
+
+function orderTarget() {
+  var t = 50 + 2 * lvlOf("wache") + lvlOf("zoll") + (s.laws.ausgangssperre ? 6 : 0) + (s.laws.marktfrieden ? 2 : 0) + (s.laws.feuerordnung ? 1 : 0);
+  return Math.max(5, Math.min(95, t));
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+/* ---------------- Rundenlogik ---------------- */
+
+function nextWeek() {
+  s.week++;
+
+  if (s.project) {
+    s.project.left--;
+    if (s.project.left <= 0) {
+      var b = BUILDINGS.find(function(x) { return x.id === s.project.id; });
+      s.lvl[b.id] = lvlOf(b.id) + 1;
+      chron("Woche " + s.week + ":", b.name + " fertiggestellt. " + DONE_GAGS[b.id]);
+      s.project = null;
+    }
+  }
+
+  var inc = calcIncome();
+  s.gold += inc.net;
+
+  var fb = foodBalance();
+  s.food += fb;
+  var hunger = false;
+  if (s.food < 0) { s.food = 0; hunger = true; s.happy -= 4; s.pop -= 1; }
+
+  s.happy = clamp(Math.round(s.happy + (happyTarget() - s.happy) * 0.3), 0, 100);
+  s.order = clamp(Math.round(s.order + (orderTarget() - s.order) * 0.3), 0, 100);
+  if (lvlOf("esse")) s.supers = clamp(s.supers + 1, 0, 100);
+
+  if (!hunger && s.happy >= 60 && s.food > 0) {
+    var grow = Math.random() < 0.7 ? 1 : 0;
+    if (s.happy >= 80) grow += 1;
+    s.pop += grow;
+  }
+  if (s.happy < 35) s.pop -= 1;
+  s.pop = Math.max(10, s.pop);
+
+  if (lvlOf("esse")) {
+    var risk = s.laws.feuerordnung ? 0.03 : (s.dach ? 0.05 : 0.08);
+    if (Math.random() < risk) {
+      s.gold = Math.max(0, s.gold - 30);
+      chron("Woche " + s.week + ":", "Die Drachen-Esse hat gezischt. Drei D&auml;cher bedanken sich f&uuml;r die Aufmerksamkeit. Reparatur: 30 Gold.");
+    }
+  }
+
+  if (s.gold <= 0 && inc.net < 0) {
+    chron("Woche " + s.week + ":", "Die Kasse ist leer. Die Gl&auml;ubiger &uuml;ben Geduld in Reimform.");
+  }
+  s.gold = Math.max(0, s.gold);
+
+  var remark = LEDGER_REMARKS[Math.floor(Math.random() * LEDGER_REMARKS.length)];
+  s.ledger = "Einnahmen " + (inc.trade + inc.craft + inc.taxInc) + " Gold "
+    + "(Handel " + inc.trade + ", Handwerk " + inc.craft + ", Steuern " + inc.taxInc + "). "
+    + "Ausgaben " + inc.out + ". Bilanz: <b>" + (inc.net >= 0 ? "+" : "") + inc.net + "</b>. Kasse: " + s.gold + " Gold."
+    + (hunger ? " <b>Hunger in der Stadt!</b>" : "")
+    + " <span class='fr'>Frau Knaus: &raquo;" + remark + "&laquo;</span>";
+
+  chron("Woche " + s.week + ":", hunger
+    ? "Der Magen der Stadt knurrt. Die Nahrung reicht nicht."
+    : (s.pop > 107 ? "Alt-Kramm w&auml;chst: " + s.pop + " Einwohner." : ""));
+
+  saveState();
+  render();
+
+  if (s.week >= 2 && Math.random() < 0.45) maybeEvent();
+}
+
+function maybeEvent() {
+  var pool = EVENTS.filter(function(e) { return !e.single || !s.used[e.id]; });
+  if (pool.length === 0) return;
+  var ev = pool[Math.floor(Math.random() * pool.length)];
+  showEvent(ev);
+}
+
+function showEvent(ev) {
+  var box = document.getElementById("modalbox");
+  var html = "<h2>" + ev.title + "</h2><p>" + ev.text + "</p>";
+  ev.options.forEach(function(op) {
+    html += "<button class='act' data-opt='" + op.label + "'>" + op.label + "</button>";
+  });
+  box.innerHTML = html;
+  Array.prototype.forEach.call(box.querySelectorAll("button"), function(btn) {
+    btn.addEventListener("click", function() {
+      var op = ev.options.find(function(o) { return o.label === btn.getAttribute("data-opt"); });
+      applyFx(op.fx);
+      if (ev.single) s.used[ev.id] = true;
+      chron("Woche " + s.week + ":", ev.title + " &mdash; " + op.label + ". " + (op.note || ""));
+      document.getElementById("modal").classList.remove("on");
+      saveState();
+      render();
+    });
+  });
+  document.getElementById("modal").classList.add("on");
+}
+
+function applyFx(fx) {
+  if (!fx) return;
+  if (fx.gold) s.gold = Math.max(0, s.gold + fx.gold);
+  if (fx.happy) s.happy = clamp(s.happy + fx.happy, 0, 100);
+  if (fx.order) s.order = clamp(s.order + fx.order, 0, 100);
+  if (fx.supers) s.supers = clamp(s.supers + fx.supers, 0, 100);
+  if (fx.trade) s.tradeBonus += fx.trade;
+  if (fx.food) s.food = Math.max(0, s.food + fx.food);
+  if (fx.dach) s.dach = 1;
+}
+
+function chron(head, text) {
+  if (!text) return;
+  s.chronicle.push("<b>" + head + "</b> " + text);
+  if (s.chronicle.length > 80) s.chronicle = s.chronicle.slice(-80);
+}
+
+/* ---------------- Aktionen ---------------- */
+
+function startProject(id) {
+  var b = BUILDINGS.find(function(x) { return x.id === id; });
+  var cost = buildCost(b);
+  if (s.project) return;
+  if (s.gold < cost) return;
+  if (lvlOf(b.id) >= b.max) return;
+  if (b.req && lvlOf(b.req) < 1) return;
+  s.gold -= cost;
+  s.project = { id: b.id, left: b.time };
+  saveState();
+  render();
+}
+
+function toggleLaw(id) {
+  if (s.laws[id]) { delete s.laws[id]; }
+  else {
+    var count = Object.keys(s.laws).length;
+    if (count >= LAW_MAX) return;
+    s.laws[id] = true;
+  }
+  saveState();
+  render();
+}
+
+function newGame() {
+  if (!window.confirm("Wirklich von vorn beginnen? Der aktuelle Spielstand wird gel&ouml;scht.")) return;
+  s = freshState();
+  s.chronicle.push("<b>Woche 1:</b> Ein neuer Anfang. Frau Knaus hebt eine Augenbraue, was bei ihr Beifall ist.");
+  saveState();
+  render();
+}
+
+/* ---------------- Darstellung ---------------- */
+
+function statChip(label, value) {
+  return "<div class='stat'><div class='v'>" + value + "</div><div class='l'>" + label + "</div></div>";
+}
+
+function render() {
+  document.getElementById("weekN").textContent = s.week;
+
+  document.getElementById("stats").innerHTML =
+    statChip("Gold", s.gold + " G") +
+    statChip("Einwohner", s.pop) +
+    statChip("Zufrieden", s.happy + "%") +
+    statChip("Ordnung", s.order + "%") +
+    statChip("Nahrung", s.food) +
+    statChip("Aberglaube", s.supers + "%");
+
+  renderStadt();
+  renderRat();
+  renderChronik();
+
+  var hint = document.getElementById("saveHint");
+  hint.textContent = storageOk
+    ? "Spielstand wird automatisch gespeichert"
+    : "Vorschau-Modus: Speichern hier eventuell nicht m&ouml;glich. Die GitHub-Version speichert dauerhaft.";
+}
+
+function renderStadt() {
+  var el = document.getElementById("stadt");
+  var html = "";
+
+  html += "<div class='card'><h3>Bericht der Buchhalterin</h3><p class='ledger'>" + s.ledger + "</p></div>";
+
+  if (s.project) {
+    var pb = BUILDINGS.find(function(x) { return x.id === s.project.id; });
+    html += "<div class='card'><h3>Baustelle</h3><p>" + pb.name + " &mdash; noch " + s.project.left
+      + " Woche" + (s.project.left > 1 ? "n" : "") + ". Die Bauarbeiter sind eine Gilde f&uuml;r sich: zwei Baustellen gleichzeitig gelten als unh&ouml;flich.</p></div>";
+  }
+
+  var inc = calcIncome();
+  var fb = foodBalance();
+  html += "<div class='card'><h3>Prognose n&auml;chste Woche</h3><p>+" + inc.net + " Gold, Nahrung "
+    + (fb >= 0 ? "+" : "") + fb + ". " + (s.food < 20 && fb < 0 ? "<b>Warnung: Die Nahrung geht zur Neige.</b>" : "") + "</p></div>";
+
+  BUILDINGS.forEach(function(b) {
+    var lvl = lvlOf(b.id);
+    var cost = buildCost(b);
+    var dots = "";
+    for (var i = 0; i < b.max; i++) dots += (i < lvl ? "&#9679;" : "&#9675;");
+    var reqOk = !b.req || lvlOf(b.req) >= 1;
+    var maxed = lvl >= b.max;
+    var locked = !reqOk;
+    var busy = !!s.project;
+    var affordable = s.gold >= cost;
+    html += "<div class='card'><div class='row'><h3>" + b.name + "</h3><span class='lvl'>" + dots + "</span></div>"
+      + "<p>" + b.desc + " Unterhalt: " + b.maint + " Gold/Woche je Stufe.</p>"
+      + "<div class='row'>"
+      + (locked
+          ? "<button class='act' disabled>Ben&ouml;tigt " + BUILDINGS.find(function(x){return x.id===b.req;}).name + "</button>"
+          : maxed
+            ? "<button class='act' disabled>Vollst&auml;ndig</button>"
+            : "<button class='act' data-build='" + b.id + "'" + ((busy || !affordable) ? " disabled" : "") + ">"
+              + (busy ? "Baustelle belegt" : "Bauen &middot; " + cost + " G &middot; " + b.time + " Wo.") + "</button>")
+      + "</div></div>";
+  });
+
+  el.innerHTML = html;
+  Array.prototype.forEach.call(el.querySelectorAll("[data-build]"), function(btn) {
+    btn.addEventListener("click", function() { startProject(btn.getAttribute("data-build")); });
+  });
+}
+
+function taxComment() {
+  if (s.tax <= 3) return "Fast keine Steuern. Die B&uuml;rger jubeln, die Kasse nicht.";
+  if (s.tax <= 8) return "Milde S&auml;tze. Die B&uuml;rger nennen dich 'den Vern&uuml;nftigen', was sie nett finden.";
+  if (s.tax <= 13) return "Ausgewogen. Niemand ist begeistert, was f&uuml;r Steuerpolitik ein Lob ist.";
+  if (s.tax <= 17) return "Deutlich. Die B&uuml;rger z&auml;hlen nach, was sie an Z&uuml;nften nie tun.";
+  return "Bei " + s.tax + "% zahlen die B&uuml;rger gern Steuern. Nur nicht an dich.";
+}
+
+function renderRat() {
+  var el = document.getElementById("rat");
+  var inc = calcIncome();
+  var html = "";
+
+  html += "<div class='card'><h3>Steuern</h3>"
+    + "<div class='row'><span class='taxval'>" + s.tax + "%</span><span class='ledger'>" + inc.taxInc + " Gold/Woche</span></div>"
+    + "<input type='range' min='0' max='20' step='1' id='taxRange' value='" + s.tax + "'/>"
+    + "<p class='note'>" + taxComment() + "</p></div>";
+
+  var count = Object.keys(s.laws).length;
+  html += "<div class='card'><h3>Verordnungen</h3><p>Maximal " + LAW_MAX + " gleichzeitig. Aktuell: " + count + "/" + LAW_MAX + ".</p>";
+
+  LAWS.forEach(function(l) {
+    var on = !!s.laws[l.id];
+    html += "<div class='card'><div class='row'><h3>" + l.name + "</h3>"
+      + "<button class='ghost" + (on ? " on" : "") + "' data-law='" + l.id + "'>" + (on ? "Aufheben" : "Erlassen") + "</button></div>"
+      + "<p>" + l.desc + (l.cost ? " Kosten: " + l.cost + " Gold/Woche." : "") + "</p></div>";
+  });
+  html += "</div>";
+
+  html += "<div class='card'><h3>Regierungsform</h3><p>Aktuell: <b>Rat der Z&uuml;nfte</b>. Weitere Formen (Tyrannei, Parlament, Doge, Oligarchie) folgen, sobald die Stadt gr&ouml;&szlig;er und die B&uuml;rger gesinnter sind. Die Chronik schreibt schon daran.</p></div>";
+
+  el.innerHTML = html;
+
+  var range = el.querySelector("#taxRange");
+  range.addEventListener("input", function() {
+    s.tax = parseInt(range.value, 10);
+    saveState();
+    render();
+  });
+
+  Array.prototype.forEach.call(el.querySelectorAll("[data-law]"), function(btn) {
+    btn.addEventListener("click", function() { toggleLaw(btn.getAttribute("data-law")); });
+  });
+}
+
+function renderChronik() {
+  var el = document.getElementById("chronik");
+  var html = "<div class='card'><h3>Chronik von Alt-Kramm</h3>";
+  var entries = s.chronicle.slice(-60).reverse();
+  entries.forEach(function(c) {
+    html += "<div class='chron'>" + c + "</div>";
+  });
+  html += "</div>";
+  html += "<button class='ghost' id='newGame' style='width:100%'>Neues Spiel beginnen</button>";
+  el.innerHTML = html;
+  el.querySelector("#newGame").addEventListener("click", newGame);
+}
+
+/* ---------------- Tabs & Start ---------------- */
+
+Array.prototype.forEach.call(document.querySelectorAll("nav button"), function(btn) {
+  btn.addEventListener("click", function() {
+    var tab = btn.getAttribute("data-tab");
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function(b) { b.classList.remove("on"); });
+    Array.prototype.forEach.call(document.querySelectorAll("section"), function(sec) { sec.classList.remove("on"); });
+    btn.classList.add("on");
+    document.getElementById(tab).classList.add("on");
+  });
+});
+
+document.getElementById("nextWeek").addEventListener("click", nextWeek);
+
+if (!s.ledger) {
+  var inc0 = calcIncome();
+  s.ledger = "Startkasse: " + s.gold + " Gold. Prognose: " + (inc0.net >= 0 ? "+" : "") + inc0.net + " pro Woche. <span class='fr'>Frau Knaus: &raquo;Ich bin Frau Knaus. Ich rechne. Sie werden mich m&ouml;gen. Eventuell.&laquo;</span>";
+}
+
+render();
+</script>
+</body>
+</html>
