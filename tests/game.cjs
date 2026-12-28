@@ -1,20 +1,11 @@
 // Vom Projektordner aus mit „node --test tests/game.cjs“ ausführen (Node 18+).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-// Direkt die Logik der ausgelieferten Einzeldatei testen, ohne DOM und ohne Kopie der Regeln.
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const code = html.match(/<script>([\s\S]*?)\/\* Vignetten von Alt-Kramm/);
-assert.ok(code, 'Spielregeln vor den Vignetten in index.html nicht gefunden');
 const {
   fresh, advance, forecast, build, toggleLaw, charter, choose, deliver, deal, possible,
-  ALL, E, B, BUILDINGS, LAWS, GUILD, GOALS, RES, LOG_MAX, season, year, cost, timber, capacity, launch, ROUTES
-} = Function(code[1] + `
-  return {fresh, advance, forecast, build, toggleLaw, charter, choose, deliver, deal, possible,
-    ALL, E, B, BUILDINGS, LAWS, GUILD, GOALS, RES, LOG_MAX, season, year, cost, timber, capacity, launch, ROUTES};
-`)();
+  ALL, E, B, BUILDINGS, LAWS, GUILD, RES, LOG_MAX, season, year, cost, timber, capacity, launch, ROUTES,
+  REGIMES, decodeSave
+} = require('./rules.js');
 
 const stock = ['gold', 'wood', 'beer', 'food'];
 const tick = s => assert.equal(advance(s, () => 0.99), true);
@@ -202,7 +193,7 @@ test('Der Tau-Streit sperrt die Woche und beeinflusst den Möwenrat auch nach de
   assert.ok(build(s, 'fischer'));
   tick(s);
   tick(s);
-  s = JSON.parse(JSON.stringify(s));
+  s = decodeSave(JSON.stringify(s));
   assert.equal(s.active, 'tau');
   assert.equal(advance(s), false);
   assert.equal(toggleLaw(s, 'zunftzwang'), false);
@@ -210,7 +201,7 @@ test('Der Tau-Streit sperrt die Woche und beeinflusst den Möwenrat auch nach de
   assert.ok(choose(s, 2));
   assert.equal(s.pending.length, 1);
   const follow = s.pending[0];
-  s = JSON.parse(JSON.stringify(s));
+  s = decodeSave(JSON.stringify(s));
   tick(s);
   tick(s);
   tick(s);
@@ -225,6 +216,52 @@ test('Der Tau-Streit sperrt die Woche und beeinflusst den Möwenrat auch nach de
   tick(s);
   assert.equal(s.chronicle.filter(line => line.includes(follow.text)).length, 1);
 });
+
+const stories = [
+  ['handel', 'heimatluft', 'kuemmelbrot'],
+  ['werk', 'blechmann', 'kleinwerk'],
+  ['wissen', 'leihstunde', 'fehlminute']
+];
+
+function storyTown(identity) {
+  return Object.assign(fullTown(), {identity, monuments: [identity]});
+}
+
+for (const [identity, first, second] of stories) {
+  test('Stadtgeschichte ' + identity + ' behält genau die passende Zusatzoption nach dem Laden', () => {
+    const opening = E[first], sequel = E[second];
+    assert.ok(opening && sequel, first + ' → ' + second);
+    assert.equal(opening.options.length, 3);
+    assert.equal(possible(opening, fullTown()), false);
+    for (const i of opening.options.keys()) {
+      const s = storyTown(identity);
+      assert.ok(possible(opening, s));
+      assert.equal(possible(sequel, s), false, 'Die Fortsetzung kommt erst nach der ersten Entscheidung');
+      s.active = first;
+      assert.ok(choose(s, i));
+      assert.equal(s.choices[first], i);
+      assert.ok(possible(sequel, s));
+
+      // Zwei allgemeine Antworten, dann je ein eigener Zweig für die drei Vorgeschichten.
+      const visible = t => sequel.options.flatMap((op, n) => !op.when || op.when(t) ? [n] : []);
+      assert.deepEqual(visible(s), [0, 1, i + 2]);
+      s.active = second;
+      const loaded = decodeSave(JSON.stringify(s));
+      assert.equal(loaded.identity, identity);
+      assert.deepEqual(loaded.monuments, [identity]);
+      assert.equal(loaded.choices[first], i);
+      assert.equal(loaded.active, second);
+      assert.ok(possible(sequel, loaded));
+      assert.deepEqual(visible(loaded), [0, 1, i + 2]);
+      for (const other of opening.options.keys()) {
+        if (other !== i) assert.equal(choose(loaded, other + 2), false);
+      }
+      assert.ok(choose(loaded, i + 2));
+      assert.equal(loaded.choices[second], i + 2);
+      assert.equal(possible(sequel, loaded), false, 'Die Fortsetzung ist einmalig');
+    }
+  });
+}
 
 // Verschiedene Vorgeschichten, darunter beide Verläufe der Möwenpetition und
 // unterschiedliche verärgerte Gilden. Der Index bleibt auch bei verborgenen Optionen stabil.
@@ -241,6 +278,17 @@ function scenarios() {
         if (poor) for (const k of stock) s[k] = 0;
         cases.push(s);
       }
+    }
+  }
+  for (const regime of Object.keys(REGIMES)) cases.push({...fullTown(), regime});
+  for (const [identity, first] of stories) {
+    const start = storyTown(identity);
+    cases.push(start);
+    for (const i of E[first].options.keys()) {
+      const s = storyTown(identity);
+      s.choices[first] = i;
+      s.used[first] = true;
+      cases.push(s);
     }
   }
   return cases;
@@ -301,12 +349,9 @@ test('Ein Jahrzehnt mit und ohne Ausbau bleibt spielbar, auch nach Hungersnöten
       assert.equal(new Set(s.completed).size, s.completed.length);
     }
     if (!developed) assert.ok(hunger);
-    else assert.ok(s.completed.includes(GOALS.at(-1)[0]));
+    else assert.ok(s.completed.includes('Perle des Nordens'));
   }
 });
-
-const saveLogic = html.match(/function plain\(text\)[\s\S]*?(?=let canStore=)/);
-const decodeSave = Function(code[1] + saveLogic[0] + '\nreturn decodeSave;')();
 
 test('M1.1 behält Baustelle, Chronik und die Erinnerung an die Seiler', () => {
   const x = fresh();
